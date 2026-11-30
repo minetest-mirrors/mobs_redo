@@ -18,7 +18,7 @@ local function has(nodename) return registered_nodes[nodename] and nodename end
 -- global table
 
 mobs = {
-	mod = "redo", version = "20261120",
+	mod = "redo", version = "20261130",
 	spawning_mobs = {}, translate = S,
 	node_snow = has(core.registered_aliases["mapgen_snow"])
 			or has("mcl_core:snow") or has("default:snow") or "air",
@@ -58,7 +58,7 @@ end)
 
 -- creative check
 
-local creative_cache = core.settings:get_bool("creative_mode")
+local creative_cache = settings:get_bool("creative_mode")
 
 function mobs.is_creative(name)
 	return creative_cache or core.check_player_privs(name, {creative = true})
@@ -583,7 +583,7 @@ end
 
 function mob_class:line_of_sight(pos1, pos2)
 
-	local rays = core.raycast(pos1, pos2, true, false) -- ignore entities
+	local rays = core.raycast(pos1, pos2, false, false) -- ignore entities
 
 	for pointed in rays do
 
@@ -2933,16 +2933,6 @@ function mob_class:mob_staticdata()
 		self.active_toggle = -self.active_toggle
 	end
 
-	-- remove mob when out of range unless tamed
-	if remove_far and self.remove_ok
-	and self.type ~= "npc" and self.state ~= "attack"
-	and not self.tamed and self.lifetimer < 20000 then
-
-		remove_mob(self, true)
-
-		return core.serialize({remove_ok = true, static_save = true})
-	end
-
 	self.remove_ok = true
 	self.attack = nil
 	self.following = nil
@@ -2994,6 +2984,13 @@ function mob_class:mob_activate(staticdata, def, dtime)
 				end
 			end
 		end
+	end
+
+	-- remove mob when out of range unless tamed
+	if remove_far and self.remove_ok
+	and self.type ~= "npc" and self.state ~= "attack"
+	and not self.tamed and self.lifetimer < 20000 then
+		remove_mob(self, true) ; return
 	end
 
 	self.temp = {} -- temporary values stored here are never saved with mob
