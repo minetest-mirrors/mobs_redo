@@ -5,6 +5,7 @@ local S = core.get_translator("mobs")
 local FS = function(...) return core.formspec_escape(S(...)) end
 local use_cmi = core.global_exists("cmi")
 local use_mc2 = core.get_modpath("mcl_core") -- MineClonia support
+local use_mcl_util = core.get_modpath("mcl_util")
 local use_vh1 = core.get_modpath("visual_harm_1ndicators")
 local use_tr = core.get_modpath("toolranks")
 local use_invisibility = core.get_modpath("invisibility")
@@ -18,7 +19,7 @@ local function has(nodename) return registered_nodes[nodename] and nodename end
 -- global table
 
 mobs = {
-	mod = "redo", version = "20261130",
+	mod = "redo", version = "20261202",
 	spawning_mobs = {}, translate = S,
 	node_snow = has(core.registered_aliases["mapgen_snow"])
 			or has("mcl_core:snow") or has("default:snow") or "air",
@@ -2490,8 +2491,12 @@ function mob_class:do_states(dtime)
 		local target = self.attack:get_attach() or self.attack
 		local dgroup = self.damage_group or "fleshy"
 
-		target:punch(self.object, 1.0, {
-			full_punch_interval = 1.0, damage_groups = {[dgroup] = self.damage}}, nil)
+		if use_mcl_util and mcl_util.deal_damage then
+			mcl_util.deal_damage(target, self.damage, {type = "fleshy", direct = self.object})
+		else
+			target:punch(self.object, 1.0, {
+				full_punch_interval = 1.0, damage_groups = {[dgroup] = self.damage}}, nil)
+		end
 
 		return
 	end
