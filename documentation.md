@@ -753,6 +753,8 @@ self.path = {
 | `self.hornytimer` | Breeding or growth timer. |
 | `self.child` | Whether the mob is a child. |
 | `self.gotten` | Whether the mob has been captured or otherwise marked as gotten. |
+| `self.gotten_texture` | Separate mob texture for the above flag when true. |
+| `self.gotten_mesh` | Separate mob mesh for the above flag when true. |
 | `self.food` | Feeding progress. |
 | `self.mommy_tex` | Stored adult texture for a child mob. |
 | `self._nametag` | Custom mob name. |
