@@ -19,7 +19,7 @@ local function has(nodename) return registered_nodes[nodename] and nodename end
 -- global table
 
 mobs = {
-	mod = "redo", version = "20261202",
+	mod = "redo", version = "20261213",
 	spawning_mobs = {}, translate = S,
 	node_snow = has(core.registered_aliases["mapgen_snow"])
 			or has("mcl_core:snow") or has("default:snow") or "air",
@@ -2673,7 +2673,6 @@ function mob_class:on_punch(hitter, tflp, tool_caps, dir, _damage)
 	local damage = 0
 	local armor = self.object:get_armor_groups() or {}
 	local punch_interval = tool_caps.full_punch_interval or 1.4
-	local tmp
 
 	-- quick error check incase it ends up 0
 	if tflp == 0 then tflp = 0.2 end
@@ -2684,11 +2683,10 @@ function mob_class:on_punch(hitter, tflp, tool_caps, dir, _damage)
 
 		local punch = tflp / punch_interval ; punch = max(min(punch, 1), 0)
 
-		for group, _ in pairs(damage_groups) do
+		for group, value in pairs(damage_groups) do
 
 			-- use tool_caps damage groups incase tool has been altered
-			damage = damage + (tool_caps.damage_groups[group] or 0)
-					* punch * ((armor[group] or 0) / 100)
+			damage = damage + value * punch * ((armor[group] or 0) / 100)
 		end
 	end
 
@@ -2768,7 +2766,7 @@ function mob_class:on_punch(hitter, tflp, tool_caps, dir, _damage)
 
 		local entity = hitter and hitter:get_luaentity()
 
-		if entity and entity.name == self.arrow then return end
+		if entity and entity.name == self.arrow then return true end
 	end
 
 	if damage >= 1 then -- only play sound and show blood effects if damage is >= 1
@@ -2781,7 +2779,7 @@ function mob_class:on_punch(hitter, tflp, tool_caps, dir, _damage)
 		-- blood_particles
 		if not disable_blood and self.blood_amount > 0 then
 
-			local bpos = table.copy(self.object:get_pos())
+			local bpos = table_copy(self.object:get_pos())
 			local blood = self.blood_texture
 			local amount = damage > 10 and self.blood_amount * 2 or self.blood_amount
 
@@ -2804,7 +2802,6 @@ function mob_class:on_punch(hitter, tflp, tool_caps, dir, _damage)
 			core.after(0.3, function()
 
 				if self and self.object and self.object:get_pos() then
-
 					self.object:set_texture_mod(self.texture_mods)
 				end
 			end)
@@ -3392,7 +3389,7 @@ function mobs:register_mob(name, def)
 
 	mobs.spawning_mobs[name] = {}
 
-	local collisionbox = table.copy(def.collisionbox or
+	local collisionbox = table_copy(def.collisionbox or
 			{-0.25, -0.25, -0.25, 0.25, 0.25, 0.25})
 
 	-- quick fix to stop mobs glitching through nodes if too small
@@ -3793,13 +3790,7 @@ function mobs:spawn_specific(name, nodes, neighbors, min_light, max_light, inter
 			if not light or light > max_light or light < min_light then return end
 		end
 
-		if #core.find_nodes_in_area(
-				{x = pos.x - 16, y = pos.y - 16, z = pos.z - 16},
-				{x = pos.x + 16, y = pos.y + 16, z = pos.z + 16},
-				{"mobs:mob_repellent"}) > 0 then return end
-
-		-- check if mob/monster can be spawned inside protected areas
-		if core.is_protected(pos, "") then
+		if core.is_protected(pos, "") then -- can we spawn inside protected areas
 
 			if ent.type == "monster" and not spawn_monster_protected then return
 			elseif not spawn_protected then return
@@ -3808,12 +3799,17 @@ function mobs:spawn_specific(name, nodes, neighbors, min_light, max_light, inter
 
 		local range_sq = mob_nospawn_range * mob_nospawn_range
 
-		for _, player in ipairs(player_list) do
+		for _, player in ipairs(player_list) do -- is player too close to spawn point?
 
 			if player and get_distance_sq(player:get_pos(), pos) <= range_sq then
 				return
 			end
 		end
+
+		if #core.find_nodes_in_area(
+				{x = pos.x - 16, y = pos.y - 16, z = pos.z - 16},
+				{x = pos.x + 16, y = pos.y + 16, z = pos.z + 16},
+				{"mobs:mob_repellent"}) > 0 then return end
 
 		if not mob_area_spawn and ent.base_colbox then
 
