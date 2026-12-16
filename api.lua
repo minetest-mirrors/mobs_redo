@@ -19,7 +19,7 @@ local function has(nodename) return registered_nodes[nodename] and nodename end
 -- global table
 
 mobs = {
-	mod = "redo", version = "20261213",
+	mod = "redo", version = "20261216",
 	spawning_mobs = {}, translate = S,
 	node_snow = has(core.registered_aliases["mapgen_snow"])
 			or has("mcl_core:snow") or has("default:snow") or "air",
@@ -1808,7 +1808,9 @@ function mob_class:general_attack()
 
 	for n = 1, #objs do -- remove entities we aren't interested in
 
-		local ent = objs[n]:get_luaentity()
+		if objs[n] == self.object then objs[n] = nil end -- remove self
+
+		local ent = objs[n] and objs[n]:get_luaentity()
 
 		if damage_enabled and is_player(objs[n]) then -- are we a viable player?
 
@@ -1825,10 +1827,12 @@ function mob_class:general_attack()
 		elseif creatura and ent and ent._cmi_is_mob ~= true
 		and ent.hitbox and ent.stand_node then
 
+			local target_owner = ent._target and ent._target:get_player_name() or "."
+
 			-- monsters attack all creatura mobs, npc and animals will only attack
 			-- if the animal owner is currently being attacked by creatura mob
-			if self.name == ent.name or (self.type ~= "monster"
-			and self.owner ~= (ent._target and ent._target:get_player_name() or "."))
+			if self.name == ent.name
+			or (self.type ~= "monster" and self.owner ~= target_owner)
 			or (self.specific_attack and not check_for(ent.name, self.specific_attack)) then
 				objs[n] = nil
 			end
@@ -1838,9 +1842,9 @@ function mob_class:general_attack()
 
 			-- remove mobs to not attack
 			if self.name == ent.name or check_for(ent.name, self.attack_ignore)
-			or (not self.attack_animals and ent.type == "animal")
-			or (not self.attack_monsters and ent.type == "monster")
-			or (not self.attack_npcs and ent.type == "npc")
+			or (ent.type == "animal" and not self.attack_animals)
+			or (ent.type == "monster" and not self.attack_monsters)
+			or (ent.type == "npc" and not self.attack_npcs)
 			or (self.specific_attack and not check_for(ent.name, self.specific_attack)) then
 				objs[n] = nil
 			end
@@ -1857,10 +1861,10 @@ function mob_class:general_attack()
 	for _, target in pairs(objs) do -- loop through entities left skipping nils
 
 		local p = target:get_pos()
-		local dist_sq = get_distance_sq(p, s)
+		local dist_sq = p and get_distance_sq(p, s) or 0
 
 		-- choose closest entity to attack while looking higher for better sights
-		if p and dist_sq > 0 and dist_sq < min_dist
+		if dist_sq > 0 and dist_sq < min_dist
 		and self:line_of_sight(from, {x = p.x, y = p.y + 0.5, z = p.z}) then
 
 			min_dist = dist_sq
